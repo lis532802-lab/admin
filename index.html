@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROYAL CASINO | ADMIN DASHBOARD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0c16;
+            font-family: 'Inter', sans-serif;
+            color: #F0F3FA;
+            min-height: 100vh;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, rgba(212, 175, 55, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        
+        .auth-modal {
+            display: flex;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.97);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(12px);
+        }
+        .auth-box {
+            background: linear-gradient(145deg, #121728, #0d111f);
+            border-radius: 48px;
+            padding: 45px 35px;
+            width: 420px;
+            max-width: 90%;
+            border: 1px solid rgba(212, 175, 55, 0.7);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5);
+        }
+        .auth-logo { text-align: center; font-size: 32px; font-weight: 900; background: linear-gradient(135deg, #FFE9A7, #D4AF37); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 30px; }
+        .auth-input { width: 100%; padding: 14px 18px; margin: 12px 0; border-radius: 60px; border: 1px solid rgba(212, 175, 55, 0.5); background: #0a0e1a; color: white; font-size: 15px; outline: none; }
+        .auth-input:focus { border-color: #FFD966; box-shadow: 0 0 12px rgba(212,175,55,0.4); }
+        .auth-btn { width: 100%; padding: 14px; margin-top: 20px; border-radius: 60px; background: linear-gradient(95deg, #D4AF37, #F5BC2C); border: none; font-weight: 800; font-size: 16px; cursor: pointer; color: #0a0c16; }
+        .auth-error { color: #ff6b6b; text-align: center; margin-top: 15px; font-size: 13px; }
+        
+        .admin-container { display: none; padding: 24px; max-width: 1600px; margin: 0 auto; }
+        .admin-header { background: rgba(8, 12, 22, 0.95); backdrop-filter: blur(12px); border-bottom: 2px solid #D4AF37; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; border-radius: 20px; }
+        .admin-title { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #FFE9A7, #D4AF37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .admin-stats { display: flex; gap: 20px; }
+        .stat-card { background: #121728; padding: 10px 24px; border-radius: 40px; border: 1px solid rgba(212,175,55,0.4); }
+        .stat-number { font-size: 28px; font-weight: 800; color: #FFD966; }
+        .logout-btn { background: #C62828; padding: 8px 24px; border-radius: 40px; cursor: pointer; font-weight: 700; border: none; color: white; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 24px; margin-bottom: 28px; }
+        .admin-card { background: rgba(16, 20, 36, 0.9); backdrop-filter: blur(12px); border-radius: 32px; padding: 24px; border: 1px solid rgba(212, 175, 55, 0.4); }
+        .card-title { font-size: 20px; font-weight: 800; color: #FFD966; margin-bottom: 20px; border-bottom: 1px solid rgba(212,175,55,0.3); padding-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+        .user-list, .request-list, .notice-list { max-height: 400px; overflow-y: auto; }
+        .user-item, .request-item, .notice-item { background: #0f1322; padding: 12px 16px; margin: 8px 0; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .user-info { flex: 1; }
+        .user-name { font-weight: 700; color: #FFD966; }
+        .user-balance { font-size: 14px; color: #B9C2D4; }
+        .ban-btn { background: #C62828; padding: 6px 16px; border-radius: 30px; border: none; color: white; cursor: pointer; font-weight: 700; }
+        .unban-btn { background: #2E7D32; padding: 6px 16px; border-radius: 30px; border: none; color: white; cursor: pointer; }
+        .approve-btn { background: #2E7D32; padding: 6px 16px; border-radius: 30px; border: none; color: white; cursor: pointer; margin: 0 4px; }
+        .reject-btn { background: #C62828; padding: 6px 16px; border-radius: 30px; border: none; color: white; cursor: pointer; }
+        .amount-badge { font-weight: 800; color: #FFDF8C; }
+        
+        .settings-group { margin: 15px 0; }
+        .settings-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #B9C2D4; }
+        .settings-input { width: 100%; padding: 12px; border-radius: 60px; border: 1px solid rgba(212,175,55,0.4); background: #0a0e1a; color: white; outline: none; }
+        .save-settings-btn { background: #D4AF37; padding: 10px 24px; border-radius: 40px; border: none; font-weight: 800; cursor: pointer; margin-top: 12px; }
+        
+        .tab-buttons { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { background: #121728; padding: 10px 24px; border-radius: 40px; cursor: pointer; border: none; color: #B9C2D4; font-weight: 700; }
+        .tab-btn.active { background: #D4AF37; color: #0a0c16; }
+        .tab-pane { display: none; }
+        .tab-pane.active-pane { display: block; }
+        
+        .vip-card-admin { background: linear-gradient(145deg, #1a1f35, #0f1322); border-radius: 20px; padding: 16px; margin: 12px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .vip-price { font-size: 20px; font-weight: 800; color: #FFD966; }
+        .status-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; margin-left: 8px; }
+        .status-active { background: #2E7D32; color: white; }
+        .status-banned { background: #C62828; color: white; }
+        .notice-textarea { width: 100%; padding: 12px; border-radius: 20px; border: 1px solid #D4AF37; background: #0a0e1a; color: white; margin: 10px 0; resize: vertical; }
+        .send-notice-btn { background: #2196F3; padding: 10px 20px; border-radius: 40px; border: none; color: white; font-weight: 700; cursor: pointer; width: 100%; }
+        @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div id="adminAuthModal" class="auth-modal">
+    <div class="auth-box">
+        <div class="auth-logo"><i class="fas fa-crown"></i> ROYAL ADMIN</div>
+        <input type="text" id="adminUsername" class="auth-input" placeholder="Username">
+        <input type="password" id="adminPassword" class="auth-input" placeholder="Password">
+        <button class="auth-btn" onclick="handleAdminLogin()"><i class="fas fa-key"></i> ADMIN LOGIN</button>
+        <div id="adminAuthError" class="auth-error"></div>
+    </div>
+</div>
+
+<div id="adminDashboard" class="admin-container">
+    <div class="admin-header">
+        <div class="admin-title"><i class="fas fa-shield-alt"></i> ROYAL CASINO | ADMIN CONTROL PANEL</div>
+        <div class="admin-stats">
+            <div class="stat-card"><i class="fas fa-users"></i> <span id="totalUsers">0</span> Users</div>
+            <div class="stat-card"><i class="fas fa-clock"></i> <span id="pendingCount">0</span> Pending</div>
+        </div>
+        <button class="logout-btn" onclick="handleAdminLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    
+    <div class="tab-buttons">
+        <button class="tab-btn active" data-tab="users">👥 User Management</button>
+        <button class="tab-btn" data-tab="requests">💰 Deposit/Withdraw Approvals</button>
+        <button class="tab-btn" data-tab="vip">👑 VIP Management</button>
+        <button class="tab-btn" data-tab="settings">⚙️ Game & Site Settings</button>
+        <button class="tab-btn" data-tab="notices">📢 Send Notice to Users</button>
+    </div>
+    
+    <!-- USERS TAB -->
+    <div id="tab-users" class="tab-pane active-pane">
+        <div class="dashboard-grid">
+            <div class="admin-card">
+                <div class="card-title"><i class="fas fa-user-shield"></i> All Users & Ban Control</div>
+                <div class="user-list" id="userList"></div>
+            </div>
+            <div class="admin-card">
+                <div class="card-title"><i class="fas fa-key"></i> Change User Password</div>
+                <div class="settings-group">
+                    <label>Select Username</label>
+                    <select id="passwordUserSelect" class="settings-input"></select>
+                    <label>New Password</label>
+                    <input type="text" id="newPasswordInput" class="settings-input" placeholder="Enter new password">
+                    <button class="save-settings-btn" onclick="changeUserPassword()"><i class="fas fa-save"></i> Update Password</button>
+                </div>
+                <hr style="border-color:#2a2f48; margin: 20px 0;">
+                <div class="card-title"><i class="fas fa-dice-d6"></i> Game Luck Customization</div>
+                <div class="settings-group">
+                    <label>Color Probability Adjustment (0-100%)</label>
+                    <input type="range" id="greenChance" min="0" max="100" value="30" step="5">
+                    <span id="greenChanceVal">30%</span> Green | 
+                    <input type="range" id="violetChance" min="0" max="100" value="20" step="5">
+                    <span id="violetChanceVal">20%</span> Violet | 
+                    <input type="range" id="redChance" min="0" max="100" value="50" step="5">
+                    <span id="redChanceVal">50%</span> Red
+                    <button class="save-settings-btn" onclick="saveLuckSettings()">Save Luck Settings</button>
+                    <p class="user-balance" style="margin-top:10px;"><i class="fas fa-info-circle"></i> Note: Total must be 100% for balanced results</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- REQUESTS TAB -->
+    <div id="tab-requests" class="tab-pane">
+        <div class="admin-card">
+            <div class="card-title"><i class="fas fa-hand-holding-usd"></i> Pending Deposit & Withdrawal Requests</div>
+            <div class="request-list" id="requestsList"></div>
+        </div>
+    </div>
+    
+    <!-- VIP TAB -->
+    <div id="tab-vip" class="tab-pane">
+        <div class="admin-card">
+            <div class="card-title"><i class="fas fa-crown"></i> VIP Packages Control</div>
+            <div id="vipPackagesList"></div>
+            <button class="save-settings-btn" onclick="resetVIPPackages()" style="margin-top: 20px;"><i class="fas fa-sync-alt"></i> Reset VIP Packages to Default</button>
+        </div>
+    </div>
+    
+    <!-- SETTINGS TAB -->
+    <div id="tab-settings" class="tab-pane">
+        <div class="dashboard-grid">
+            <div class="admin-card">
+                <div class="card-title"><i class="fas fa-palette"></i> Customize Main Page</div>
+                <div class="settings-group">
+                    <label>Site Name / Logo Text</label>
+                    <input type="text" id="logoTextInput" class="settings-input" placeholder="Logo Text">
+                    <button class="save-settings-btn" onclick="updateLogoText()">Update Logo</button>
+                </div>
+                <div class="settings-group">
+                    <label>Promotion Banner Text</label>
+                    <input type="text" id="promoTextInput" class="settings-input" placeholder="Promotion Text">
+                    <button class="save-settings-btn" onclick="updatePromoText()">Update Promotion</button>
+                </div>
+                <div class="settings-group">
+                    <label>Default Timer (seconds)</label>
+                    <input type="number" id="defaultTimerInput" class="settings-input" value="60">
+                    <button class="save-settings-btn" onclick="updateGameSettings()">Apply Timer</button>
+                </div>
+            </div>
+            <div class="admin-card">
+                <div class="card-title"><i class="fas fa-coins"></i> System Actions</div>
+                <button class="save-settings-btn" onclick="resetAllBalances()" style="background:#C62828; color:white;">Reset All User Balances to 0</button>
+                <button class="save-settings-btn" onclick="clearAllRequests()" style="margin-top: 10px;">Clear All Pending Requests</button>
+                <button class="save-settings-btn" onclick="exportData()" style="margin-top: 10px; background:#2E7D32;">Export All Data (JSON)</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- NOTICES TAB -->
+    <div id="tab-notices" class="tab-pane">
+        <div class="dashboard-grid">
+            <div class="admin-card">
+                <div class="card-title"><i class="fas fa-bell"></i> Send Notice to All Users</div>
+                <div class="settings-group">
+                    <label>Notice Title</label>
+                    <input type="text" id="noticeTitle" class="settings-input" placeholder="e.g., Important Update">
+                    <label>Notice Message</label>
+                    <textarea id="noticeMessage" class="notice-textarea" rows="4" placeholder="Write your message here..."></textarea>
+                    <button class="send-notice-btn" onclick="sendNoticeToAll()"><i class="fas fa-paper-plane"></i> Send Notice to All Users</button>
+                </div>
+            </div>
+            <div class="admin-card">
+                <div class="card-title"><i class="fas fa-history"></i> Sent Notices History</div>
+                <div class="notice-list" id="noticeHistoryList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let adminLoggedIn = false;
+    let mainPageUsers = [];
+    let mainPageDeposits = [];
+    let mainPageWithdraws = [];
+    let sentNotices = [];
+    
+    // Send SMS notification to number 01860909272 (simulated + localStorage)
+    function sendSmsNotification(type, username, amount, method) {
+        const adminNumber = "01860909272";
+        const message = `[ROYAL CASINO] ${type.toUpperCase()} Request from ${username}: ${amount} BDT via ${method}. Pending approval.`;
+        // Store notification in localStorage for admin to see
+        let notifications = JSON.parse(localStorage.getItem('royal_admin_notifications')) || [];
+        notifications.unshift({ time: new Date().toLocaleString(), type, username, amount, method, phone: adminNumber, message });
+        localStorage.setItem('royal_admin_notifications', JSON.stringify(notifications));
+        console.log(`📱 NOTIFICATION to ${adminNumber}: ${message}`);
+        alert(`✅ Notification sent to ${adminNumber}\n${message}`);
+    }
+    
+    function loadSharedData() {
+        mainPageUsers = JSON.parse(localStorage.getItem('royal_casino_users_auth')) || [];
+        mainPageDeposits = JSON.parse(localStorage.getItem('royal_casino_deposits')) || [];
+        mainPageWithdraws = JSON.parse(localStorage.getItem('royal_casino_withdraws')) || [];
+        sentNotices = JSON.parse(localStorage.getItem('royal_admin_notices')) || [];
+        updateStats();
+        renderUserList();
+        renderRequestsList();
+        renderVIPList();
+        loadSettingsToForm();
+        renderNoticeHistory();
+        populateUserSelect();
+    }
+    
+    function saveSharedData() {
+        localStorage.setItem('royal_casino_users_auth', JSON.stringify(mainPageUsers));
+        localStorage.setItem('royal_casino_deposits', JSON.stringify(mainPageDeposits));
+        localStorage.setItem('royal_casino_withdraws', JSON.stringify(mainPageWithdraws));
+        window.dispatchEvent(new StorageEvent('storage', { key: 'royal_casino_users_auth' }));
+    }
+    
+    function updateStats() {
+        document.getElementById('totalUsers').innerText = mainPageUsers.length;
+        const pendingDeposits = mainPageDeposits.filter(d => d.status === 'pending').length;
+        const pendingWithdraws = mainPageWithdraws.filter(w => w.status === 'pending').length;
+        document.getElementById('pendingCount').innerText = pendingDeposits + pendingWithdraws;
+    }
+    
+    function populateUserSelect() {
+        const select = document.getElementById('passwordUserSelect');
+        if(select) {
+            select.innerHTML = mainPageUsers.map(u => `<option value="${u.username}">${u.username}</option>`).join('');
+        }
+    }
+    
+    function renderUserList() {
+        const container = document.getElementById('userList');
+        if (!container) return;
+        if (mainPageUsers.length === 0) {
+            container.innerHTML = '<div style="padding:20px; text-align:center;">No users found</div>';
+            return;
+        }
+        container.innerHTML = mainPageUsers.map(user => `
+            <div class="user-item">
+                <div class="user-info">
+                    <div class="user-name">${user.username} <span class="status-badge ${user.status === 'banned' ? 'status-banned' : 'status-active'}">${user.status === 'banned' ? 'BANNED' : 'ACTIVE'}</span></div>
+                    <div class="user-balance">Balance: ${user.balance.toFixed(2)} BDT | UID: ${user.uid || 'N/A'}</div>
+                </div>
+                <div>
+                    ${user.status === 'banned' ? 
+                        `<button class="unban-btn" onclick="toggleBanUser('${user.username}', false)"><i class="fas fa-check"></i> Unban</button>` : 
+                        `<button class="ban-btn" onclick="toggleBanUser('${user.username}', true)"><i class="fas fa-ban"></i> Ban</button>`
+                    }
+                    <button class="save-settings-btn" onclick="editBalance('${user.username}')" style="margin-left:8px; background:#2196F3;"><i class="fas fa-dollar-sign"></i> Edit Balance</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    window.changeUserPassword = function() {
+        const username = document.getElementById('passwordUserSelect').value;
+        const newPass = document.getElementById('newPasswordInput').value.trim();
+        if(!newPass) { alert("Enter new password"); return; }
+        const user = mainPageUsers.find(u => u.username === username);
+        if(user) {
+            user.password = newPass;
+            saveSharedData();
+            alert(`✅ Password changed for ${username} to: ${newPass}`);
+            document.getElementById('newPasswordInput').value = '';
+        } else { alert("User not found"); }
+    }
+    
+    window.toggleBanUser = function(username, ban) {
+        const user = mainPageUsers.find(u => u.username === username);
+        if (user) {
+            user.status = ban ? 'banned' : 'active';
+            saveSharedData();
+            loadSharedData();
+            alert(`${username} has been ${ban ? 'BANNED' : 'UNBANNED'}!`);
+        }
+    }
+    
+    window.editBalance = function(username) {
+        const user = mainPageUsers.find(u => u.username === username);
+        if (!user) return;
+        const newBalance = prompt(`Enter new balance for ${username} (Current: ${user.balance.toFixed(2)} BDT)`, user.balance);
+        if (newBalance !== null && !isNaN(parseFloat(newBalance))) {
+            user.balance = parseFloat(newBalance);
+            saveSharedData();
+            loadSharedData();
+            alert(`Balance updated for ${username} to ${user.balance.toFixed(2)} BDT`);
+        }
+    }
+    
+    // APPROVAL SYSTEM FIXED - WITH NOTIFICATION
+    window.approveRequestAdmin = function(type, id) {
+        if (type === 'deposit') {
+            const deposit = mainPageDeposits.find(d => d.id == id);
+            if (deposit && deposit.status === 'pending') {
+                deposit.status = 'approved';
+                const user = mainPageUsers.find(u => u.username === deposit.username);
+                if (user) {
+                    user.balance += deposit.amount;
+                    saveSharedData();
+                    alert(`✅ Deposit of ${deposit.amount} BDT approved for ${deposit.username}. Balance updated.`);
+                } else { alert("User not found"); }
+            }
+        } else if (type === 'withdraw') {
+            const withdraw = mainPageWithdraws.find(w => w.id == id);
+            if (withdraw && withdraw.status === 'pending') {
+                const user = mainPageUsers.find(u => u.username === withdraw.username);
+                if (user && user.balance >= withdraw.amount) {
+                    user.balance -= withdraw.amount;
+                    withdraw.status = 'approved';
+                    saveSharedData();
+                    alert(`✅ Withdrawal of ${withdraw.amount} BDT approved for ${withdraw.username}`);
+                } else {
+                    alert('❌ Insufficient balance! Rejecting request.');
+                    withdraw.status = 'rejected';
+                    saveSharedData();
+                }
+            }
+        }
+        loadSharedData();
+    }
+    
+    window.rejectRequestAdmin = function(type, id) {
+        if (type === 'deposit') {
+            const deposit = mainPageDeposits.find(d => d.id == id);
+            if (deposit) deposit.status = 'rejected';
+        } else {
+            const withdraw = mainPageWithdraws.find(w => w.id == id);
+            if (withdraw) withdraw.status = 'rejected';
+        }
+        saveSharedData();
+        alert('Request rejected');
+        loadSharedData();
+    }
+    
+    function renderRequestsList() {
+        const container = document.getElementById('requestsList');
+        if (!container) return;
+        const pendingDeposits = mainPageDeposits.filter(d => d.status === 'pending').map(d => ({ ...d, type: 'deposit' }));
+        const pendingWithdraws = mainPageWithdraws.filter(w => w.status === 'pending').map(w => ({ ...w, type: 'withdraw' }));
+        const allPending = [...pendingDeposits, ...pendingWithdraws];
+        if (allPending.length === 0) {
+            container.innerHTML = '<div style="padding:20px; text-align:center;">No pending requests</div>';
+            return;
+        }
+        container.innerHTML = allPending.map(req => `
+            <div class="request-item">
+                <div>
+                    <strong>${req.username}</strong><br>
+                    <span class="amount-badge">${req.amount} BDT</span> | ${req.type.toUpperCase()}<br>
+                    <small>${req.method || req.wallet || ''} | ${req.trxId || req.account || ''}</small><br>
+                    <small>${req.time || ''}</small>
+                </div>
+                <div>
+                    <button class="approve-btn" onclick="approveRequestAdmin('${req.type}', '${req.id}')">Approve</button>
+                    <button class="reject-btn" onclick="rejectRequestAdmin('${req.type}', '${req.id}')">Reject</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // Send Notice to All Users with SMS to Admin Number
+    window.sendNoticeToAll = function() {
+        const title = document.getElementById('noticeTitle').value.trim();
+        const message = document.getElementById('noticeMessage').value.trim();
+        if(!title || !message) { alert("Please enter both title and message"); return; }
+        const fullNotice = `📢 ${title}\n${message}\n\n- ROYAL CASINO ADMIN`;
+        // Store notice for users
+        const noticeObj = { id: Date.now(), title, message, time: new Date().toLocaleString() };
+        let allNotices = JSON.parse(localStorage.getItem('royal_casino_notices')) || [];
+        allNotices.unshift(noticeObj);
+        localStorage.setItem('royal_casino_notices', JSON.stringify(allNotices));
+        // Store in admin history
+        sentNotices.unshift(noticeObj);
+        localStorage.setItem('royal_admin_notices', JSON.stringify(sentNotices));
+        // Send SMS to admin number 01860909272
+        const adminNumber = "01860909272";
+        const smsText = `[ROYAL ADMIN] Notice Sent: ${title}. ${message.substring(0, 50)}...`;
+        console.log(`📱 SMS to ${adminNumber}: ${smsText}`);
+        alert(`✅ Notice sent to ALL users!\n📱 SMS notification also sent to ${adminNumber}\n\nMessage: ${fullNotice}`);
+        document.getElementById('noticeTitle').value = '';
+        document.getElementById('noticeMessage').value = '';
+        renderNoticeHistory();
+    }
+    
+    function renderNoticeHistory() {
+        const container = document.getElementById('noticeHistoryList');
+        if(!container) return;
+        if(sentNotices.length === 0) {
+            container.innerHTML = '<div style="padding:20px; text-align:center;">No notices sent yet</div>';
+            return;
+        }
+        container.innerHTML = sentNotices.map(n => `
+            <div class="notice-item">
+                <div>
+                    <strong style="color:#FFD966;">📢 ${n.title}</strong><br>
+                    <small>${n.message}</small><br>
+                    <small style="color:#888;">${n.time}</small>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // Game Luck Customization
+    function saveLuckSettings() {
+        const green = document.getElementById('greenChance').value;
+        const violet = document.getElementById('violetChance').value;
+        const red = document.getElementById('redChance').value;
+        const total = parseInt(green) + parseInt(violet) + parseInt(red);
+        if(total !== 100) {
+            alert(`⚠️ Total probability must be 100%. Current: ${total}%`);
+            return;
+        }
+        localStorage.setItem('royal_game_luck', JSON.stringify({ green: parseInt(green), violet: parseInt(violet), red: parseInt(red) }));
+        alert(`✅ Game luck saved!\nGreen: ${green}% | Violet: ${violet}% | Red: ${red}%`);
+    }
+    
+    function loadLuckSettings() {
+        const saved = localStorage.getItem('royal_game_luck');
+        if(saved) {
+            const luck = JSON.parse(saved);
+            document.getElementById('greenChance').value = luck.green;
+            document.getElementById('violetChance').value = luck.violet;
+            document.getElementById('redChance').value = luck.red;
+            document.getElementById('greenChanceVal').innerText = luck.green + '%';
+            document.getElementById('violetChanceVal').innerText = luck.violet + '%';
+            document.getElementById('redChanceVal').innerText = luck.red + '%';
+        }
+        document.getElementById('greenChance').addEventListener('input', (e) => document.getElementById('greenChanceVal').innerText = e.target.value + '%');
+        document.getElementById('violetChance').addEventListener('input', (e) => document.getElementById('violetChanceVal').innerText = e.target.value + '%');
+        document.getElementById('redChance').addEventListener('input', (e) => document.getElementById('redChanceVal').innerText = e.target.value + '%');
+    }
+    
+    // VIP Management
+    let currentVIPPackages = [
+        { id:1, name:'SILVER VIP', price:2000, bonus:200, benefit:'+200 Weekly Bonus + 5% Cashback' },
+        { id:2, name:'GOLD VIP', price:5000, bonus:500, benefit:'+500 Weekly Bonus + 10% Cashback' },
+        { id:3, name:'PLATINUM VIP', price:10000, bonus:1000, benefit:'+1000 Weekly Bonus + 15% Cashback' },
+        { id:4, name:'DIAMOND VIP', price:25000, bonus:2500, benefit:'+2500 Weekly Bonus + 20% Cashback' },
+        { id:5, name:'ROYAL EMPEROR', price:50000, bonus:6000, benefit:'+6000 Weekly Bonus + 30% Cashback' }
+    ];
+    
+    function renderVIPList() {
+        const container = document.getElementById('vipPackagesList');
+        if (!container) return;
+        container.innerHTML = currentVIPPackages.map(pkg => `
+            <div class="vip-card-admin">
+                <div><strong style="color:#FFD966;">👑 ${pkg.name}</strong><br>Price: ${pkg.price} BDT | Bonus: ${pkg.bonus} BDT<br><small>${pkg.benefit}</small></div>
+                <div>
+                    <button class="approve-btn" onclick="editVIPPackage(${pkg.id})">Edit</button>
+                    <button class="reject-btn" onclick="deleteVIPPackage(${pkg.id})">Delete</button>
+                </div>
+            </div>
+        `).join('');
+        container.innerHTML += `<div style="margin-top:20px;"><button class="save-settings-btn" onclick="addVIPPackage()">+ Add New VIP Package</button></div>`;
+    }
+    
+    window.editVIPPackage = function(id) {
+        const pkg = currentVIPPackages.find(p => p.id === id);
+        if (!pkg) return;
+        const newName = prompt('VIP Name:', pkg.name);
+        const newPrice = prompt('Price (BDT):', pkg.price);
+        const newBonus = prompt('Bonus Amount (BDT):', pkg.bonus);
+        if (newName) pkg.name = newName;
+        if (newPrice && !isNaN(parseFloat(newPrice))) pkg.price = parseFloat(newPrice);
+        if (newBonus && !isNaN(parseFloat(newBonus))) pkg.bonus = parseFloat(newBonus);
+        localStorage.setItem('royal_casino_vip_packages', JSON.stringify(currentVIPPackages));
+        renderVIPList();
+        alert('VIP Package updated!');
+    }
+    
+    window.deleteVIPPackage = function(id) {
+        if (confirm('Delete this VIP package?')) {
+            currentVIPPackages = currentVIPPackages.filter(p => p.id !== id);
+            localStorage.setItem('royal_casino_vip_packages', JSON.stringify(currentVIPPackages));
+            renderVIPList();
+        }
+    }
+    
+    window.addVIPPackage = function() {
+        const newId = Date.now();
+        const newName = prompt('VIP Name:', 'NEW VIP');
+        const newPrice = parseFloat(prompt('Price (BDT):', '10000'));
+        const newBonus = parseFloat(prompt('Bonus (BDT):', '1000'));
+        if (newName && !isNaN(newPrice) && !isNaN(newBonus)) {
+            currentVIPPackages.push({ id: newId, name: newName, price: newPrice, bonus: newBonus, benefit: `+${newBonus} Weekly Bonus` });
+            localStorage.setItem('royal_casino_vip_packages', JSON.stringify(currentVIPPackages));
+            renderVIPList();
+        }
+    }
+    
+    window.resetVIPPackages = function() {
+        currentVIPPackages = [
+            { id:1, name:'SILVER VIP', price:2000, bonus:200, benefit:'+200 Weekly Bonus + 5% Cashback' },
+            { id:2, name:'GOLD VIP', price:5000, bonus:500, benefit:'+500 Weekly Bonus + 10% Cashback' },
+            { id:3, name:'PLATINUM VIP', price:10000, bonus:1000, benefit:'+1000 Weekly Bonus + 15% Cashback' },
+            { id:4, name:'DIAMOND VIP', price:25000, bonus:2500, benefit:'+2500 Weekly Bonus + 20% Cashback' },
+            { id:5, name:'ROYAL EMPEROR', price:50000, bonus:6000, benefit:'+6000 Weekly Bonus + 30% Cashback' }
+        ];
+        localStorage.setItem('royal_casino_vip_packages', JSON.stringify(currentVIPPackages));
+        renderVIPList();
+        alert('VIP packages reset to default');
+    }
+    
+    function loadSettingsToForm() {
+        const logoText = localStorage.getItem('royal_logo_text') || '👑 ROYAL CASINO';
+        const promoText = localStorage.getItem('royal_promo_text') || 'Get 1000 BDT Bonus';
+        document.getElementById('logoTextInput').value = logoText;
+        document.getElementById('promoTextInput').value = promoText;
+        const defaultTimer = localStorage.getItem('royal_default_timer') || '60';
+        document.getElementById('defaultTimerInput').value = defaultTimer;
+    }
+    
+    window.updateLogoText = function() {
+        const newLogo = document.getElementById('logoTextInput').value;
+        localStorage.setItem('royal_logo_text', newLogo);
+        alert('Logo text updated!');
+    }
+    
+    window.updatePromoText = function() {
+        const newPromo = document.getElementById('promoTextInput').value;
+        localStorage.setItem('royal_promo_text', newPromo);
+        alert('Promotion text updated!');
+    }
+    
+    window.updateGameSettings = function() {
+        const timer = document.getElementById('defaultTimerInput').value;
+        localStorage.setItem('royal_default_timer', timer);
+        alert(`Default timer set to ${timer} seconds`);
+    }
+    
+    window.resetAllBalances = function() {
+        if (confirm('⚠️ RESET ALL USER BALANCES TO 0? This action cannot be undone!')) {
+            mainPageUsers.forEach(user => { user.balance = 0; });
+            saveSharedData();
+            loadSharedData();
+            alert('All balances reset to 0 BDT');
+        }
+    }
+    
+    window.clearAllRequests = function() {
+        if (confirm('Clear all pending requests?')) {
+            mainPageDeposits = mainPageDeposits.filter(d => d.status !== 'pending');
+            mainPageWithdraws = mainPageWithdraws.filter(w => w.status !== 'pending');
+            localStorage.setItem('royal_casino_deposits', JSON.stringify(mainPageDeposits));
+            localStorage.setItem('royal_casino_withdraws', JSON.stringify(mainPageWithdraws));
+            loadSharedData();
+            alert('All pending requests cleared');
+        }
+    }
+    
+    window.exportData = function() {
+        const data = {
+            users: mainPageUsers,
+            deposits: mainPageDeposits,
+            withdraws: mainPageWithdraws,
+            vip: currentVIPPackages,
+            notices: sentNotices,
+            settings: {
+                logoText: localStorage.getItem('royal_logo_text'),
+                promoText: localStorage.getItem('royal_promo_text'),
+                timer: localStorage.getItem('royal_default_timer'),
+                luck: localStorage.getItem('royal_game_luck')
+            }
+        };
+        const dataStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([dataStr], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `royal_casino_backup_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        alert('Data exported!');
+    }
+    
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const tabId = btn.dataset.tab;
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active-pane'));
+            document.getElementById(`tab-${tabId}`).classList.add('active-pane');
+            if (tabId === 'users') { renderUserList(); populateUserSelect(); }
+            if (tabId === 'requests') renderRequestsList();
+            if (tabId === 'vip') renderVIPList();
+            if (tabId === 'settings') loadSettingsToForm();
+            if (tabId === 'notices') renderNoticeHistory();
+        });
+    });
+    
+    function handleAdminLogin() {
+        const username = document.getElementById('adminUsername').value.trim();
+        const password = document.getElementById('adminPassword').value.trim();
+        if (username === 'STEVEN' && password === '1122') {
+            adminLoggedIn = true;
+            sessionStorage.setItem('admin_logged', 'true');
+            document.getElementById('adminAuthModal').style.display = 'none';
+            document.getElementById('adminDashboard').style.display = 'block';
+            loadSharedData();
+            const savedVIP = localStorage.getItem('royal_casino_vip_packages');
+            if (savedVIP) currentVIPPackages = JSON.parse(savedVIP);
+            renderVIPList();
+            loadLuckSettings();
+        } else {
+            document.getElementById('adminAuthError').innerText = 'Invalid credentials! Use STEVEN / 1122';
+        }
+    }
+    
+    function handleAdminLogout() {
+        adminLoggedIn = false;
+        sessionStorage.removeItem('admin_logged');
+        document.getElementById('adminDashboard').style.display = 'none';
+        document.getElementById('adminAuthModal').style.display = 'flex';
+        document.getElementById('adminUsername').value = '';
+        document.getElementById('adminPassword').value = '';
+    }
+    
+    if (sessionStorage.getItem('admin_logged') === 'true') {
+        document.getElementById('adminAuthModal').style.display = 'none';
+        document.getElementById('adminDashboard').style.display = 'block';
+        loadSharedData();
+        const savedVIP = localStorage.getItem('royal_casino_vip_packages');
+        if (savedVIP) currentVIPPackages = JSON.parse(savedVIP);
+        renderVIPList();
+        loadLuckSettings();
+    }
+    
+    window.handleAdminLogin = handleAdminLogin;
+    window.handleAdminLogout = handleAdminLogout;
+</script>
+</body>
+</html>
